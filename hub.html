@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Knowledge Hub | Mavis Kemeh</title><link rel="stylesheet" href="style.css"></head><body class="pg-hub">
+<header class="site"><div class="wrap"><a class="brand" href="index.html">Mavis Kemeh</a><nav><a class="tab nav-home" href="index.html">Home</a><div class="dd"><a class="tab nav-research" href="research.html">Research</a><div class="menu"><a href="sovereignty-ai.html">Digital Sovereignty and AI</a><a href="research-counterterrorism.html">Law and Liberty</a><a href="research-political-economy.html">Political Economy</a><a href="research-foreign-policy.html">Foreign Policy Analysis</a><a href="policy-briefs.html">Policy Briefs</a></div></div><a class="tab nav-courses" href="courses.html">Courses</a><a class="tab nav-hub on" href="hub.html">Knowledge Hub</a><a class="tab nav-pub" href="publications.html">Publications</a><a class="tab nav-data" href="data.html">Data Analytics</a></nav></div></header>
+<div class="wrap">
+<div class="hero"><h1>Knowledge Hub</h1>
+<p class="sub">Working notes on authors whose methods and findings shape my research. Select a heading to open it, pick a tab to see one group, or search across everything. These are my summaries, so check the original text before citing.</p></div>
+<div class="toolbar">
+<input type="search" id="q" placeholder="Search authors, titles, questions, findings, tags" aria-label="Search the Knowledge Hub">
+<select id="sort" aria-label="Sort entries"><option value="author">Sort: Author A to Z</option><option value="new">Sort: Year, newest first</option><option value="old">Sort: Year, oldest first</option></select>
+<button type="button" id="expand">Expand all</button><button type="button" id="collapse">Collapse all</button>
+</div>
+<div class="tabs" id="tabs" role="tablist"></div>
+<div class="count" id="count"></div>
+<div id="out"></div>
+</div>
+<script src="hub-data.js"></script>
+<script>
+(function(){
+var D=window.HUB_DATA,G=D.groups,E=D.entries;
+var q=document.getElementById('q'),sortSel=document.getElementById('sort'),out=document.getElementById('out'),tabs=document.getElementById('tabs'),count=document.getElementById('count');
+var current='all',open={};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+function yr(e){var n=parseInt(e.year,10);return isNaN(n)?9999:n}
+function match(e,term){if(!term)return true;var s=(e.authors+' '+e.title+' '+e.source+' '+e.year+' '+e.rq+' '+e.method+' '+e.findings+' '+e.policy+' '+e.tags.join(' ')).toLowerCase();return term.toLowerCase().split(/\s+/).every(function(w){return s.indexOf(w)>-1})}
+function sortList(l){var m=sortSel.value;return l.slice().sort(function(a,b){if(m==='new')return yr(b)-yr(a)||a.sort.localeCompare(b.sort);if(m==='old')return yr(a)-yr(b)||a.sort.localeCompare(b.sort);return a.sort.localeCompare(b.sort)||yr(a)-yr(b)})}
+function field(card,label,text){card.appendChild(el('span','label',label));card.appendChild(el('p','',text))}
+function card(e,g){var c=el('div','card '+g.cls);c.appendChild(el('span','tag',g.name));c.appendChild(el('h3','',e.title));
+var by=e.authors+' ('+(e.year==='Forthcoming'?'forthcoming':e.year)+')'+(e.source?'. '+e.source:'');c.appendChild(el('div','by',by));
+c.appendChild(el('span','label',e.rqImplied?'Research question (implied)':'Research question'));c.appendChild(el('p','rq',e.rq));
+field(c,'Methodology',e.method);field(c,'Key findings',e.findings);field(c,'Policy implication',e.policy);
+var ch=el('div','chips');e.tags.forEach(function(t){ch.appendChild(el('span','',t))});c.appendChild(ch);return c}
+function kids(g){return G.filter(function(x){return x.parent===g.id})}
+function inGroup(g,e){return e.group===g.id||kids(g).some(function(k){return k.id===e.group})}
+function top(){return G.filter(function(g){return !g.parent})}
+function owner(id){var g=G.filter(function(x){return x.id===id})[0];return g&&g.parent?g.parent:id}
+function block(g,term,searching,sub){
+ var list=sortList(E.filter(function(e){return e.group===g.id&&match(e,term)}));
+ if(!list.length)return {n:0,node:null};
+ var d=el('details','grp '+g.cls+(sub?' sub':''));d.id=g.id;
+ d.open=searching||current===g.id||!!open[g.id];
+ d.addEventListener('toggle',function(){open[g.id]=d.open});
+ var s=el('summary');s.appendChild(el(sub?'h3':'h2','',g.name));s.appendChild(el('span','n',String(list.length)));d.appendChild(s);
+ if(g.note)d.appendChild(el('p','gnote',g.note));
+ var grid=el('div','grid');list.forEach(function(e){grid.appendChild(card(e,g))});d.appendChild(grid);
+ return {n:list.length,node:d}}
+function render(){
+var term=q.value.trim(),searching=term.length>0,shown=0;out.innerHTML='';tabs.innerHTML='';
+var cur=owner(current);
+var all=el('button','all'+(current==='all'?' on':''),'All ('+E.length+')');all.type='button';all.onclick=function(){go('all')};tabs.appendChild(all);
+top().forEach(function(g){var n=E.filter(function(e){return inGroup(g,e)}).length;if(!n)return;var b=el('button',g.cls+(cur===g.id?' on':''),(g.short||g.name)+' ('+n+')');b.type='button';b.setAttribute('style','--b:var(--'+g.cls+'b)');b.onclick=function(){go(g.id)};tabs.appendChild(b)});
+top().forEach(function(g){
+ if(current!=='all'&&cur!==g.id)return;
+ var ks=kids(g);
+ if(!ks.length){var r=block(g,term,searching,false);if(r.node){shown+=r.n;out.appendChild(r.node)}return}
+ var total=0,wrap=el('div','kids'),any=false;
+ ks.forEach(function(k){if(current!=='all'&&current!==g.id&&current!==k.id)return;var r=block(k,term,searching,true);if(r.node){total+=r.n;wrap.appendChild(r.node);any=true}});
+ if(!any)return;shown+=total;
+ var d=el('details','grp parent '+g.cls);d.id=g.id;
+ d.open=searching||current!=='all'||!!open[g.id];
+ d.addEventListener('toggle',function(){open[g.id]=d.open});
+ var s=el('summary');s.appendChild(el('h2','',g.name));s.appendChild(el('span','n',String(total)));d.appendChild(s);
+ if(g.note)d.appendChild(el('p','gnote',g.note));d.appendChild(wrap);out.appendChild(d)});
+if(!shown)out.appendChild(el('div','empty','No entries match your search.'));
+count.textContent=(searching?'Showing '+shown+' of '+E.length+' entries for "'+term+'"':'Showing '+shown+' of '+E.length+' entries')+(current!=='all'?' in this group':'')}
+function go(id){current=id;if(location.hash!=='#'+(id==='all'?'':id)){try{history.replaceState(null,'',id==='all'?location.pathname:'#'+id)}catch(x){}}render()}
+function fromHash(){var h=location.hash.replace('#','');current=G.some(function(g){return g.id===h})?h:'all';render()}
+q.addEventListener('input',render);sortSel.addEventListener('change',render);
+document.getElementById('expand').onclick=function(){G.forEach(function(g){open[g.id]=true});if(current!=='all'&&!G.some(function(g){return g.parent===current}))open[owner(current)]=true;render()};
+document.getElementById('collapse').onclick=function(){open={};q.value='';current='all';render()};
+window.addEventListener('hashchange',fromHash);fromHash();
+})();
+</script>
+<footer><div class="wrap">&copy; 2026 Mavis Kemeh.</div></footer></body></html>
